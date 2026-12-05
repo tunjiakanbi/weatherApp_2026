@@ -26,14 +26,32 @@ Then open http://localhost:5173.
 3. Copy `.env.example` to `.env.local` and paste your key:
 
    ```
-   VITE_OPENWEATHER_API_KEY=your-key-here
+   OPENWEATHER_API_KEY=your-key-here
    ```
 
 4. Restart `npm run dev`.
 
 > **Note:** A new key can take a few hours to start working.
->
-> **Note:** Anything in a `VITE_` variable is included in the JavaScript sent to the browser, so anyone using a deployed copy of this app can see the key. That's fine for a personal project with a daily call limit. For a public deployment, call OpenWeather from a small server or serverless function instead, so the key stays private.
+
+### How the key stays private
+
+The browser never talks to OpenWeather. It calls `/api/weather`, a serverless function in [`api/weather.js`](api/weather.js) that adds the key and forwards the request. The key has no `VITE_` prefix, so Vite never puts it in the JavaScript sent to the browser.
+
+The function only allows three requests, with checked inputs: find a city, name a position, and get the forecast. Successful answers are cached by Vercel (forecasts for 10 minutes, places for a day), which saves API calls.
+
+During `npm run dev` and `npm run preview`, a small Vite plugin in `vite.config.js` runs the same function, so no Vercel tools are needed locally.
+
+> If you used an earlier version of this app, rename `VITE_OPENWEATHER_API_KEY` to `OPENWEATHER_API_KEY` in `.env.local`. The dev server warns you if the old name is still there.
+
+## Deploying to Vercel
+
+1. Sign in at [vercel.com](https://vercel.com) with GitHub and choose **Add New → Project**.
+2. Import this repository. Vercel detects Vite; keep the default build settings.
+3. Under **Environment Variables**, add `OPENWEATHER_API_KEY` with your key, then deploy.
+
+Every push to `main` then redeploys automatically. If you add or change the key later, redeploy so the app notices it: without a key at build time, the app runs on sample data.
+
+> **Note:** `/api/weather` is public, like any website's API, so someone could call it directly and use up your daily calls. They can't see the key or make any other kind of request with it. Your daily call limit in OpenWeather caps the cost, and you can add a rate limit in Vercel's Firewall settings if you need one.
 
 ## Searching
 
@@ -63,8 +81,10 @@ The colours follow the Weather - Sky style sheet and are defined once, as Tailwi
 ## Project structure
 
 ```
+api/
+  weather.js               Serverless function: calls OpenWeather with the private key
 src/
-  api/openWeather.js       API calls, error messages and the sample-data fallback
+  api/openWeather.js       Requests to /api/weather, error messages and the sample-data fallback
   api/geolocation.js       The browser location request for "Use my location"
   hooks/useWeather.js      Loading, error and result state for a search
   hooks/useSearchHistory.js  Search history, saved in localStorage

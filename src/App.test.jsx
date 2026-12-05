@@ -9,12 +9,15 @@ const geocodeBoston = [
   { name: "Boston", state: "Massachusetts", country: "US", lat: 42.36, lon: -71.06 },
 ];
 
+/** The URL of the nth request the app made to /api/weather. */
+const requestUrl = (fetchMock, n) => new URL(fetchMock.mock.calls[n][0], "http://localhost");
+
 const jsonResponse = (body, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
 /** Answers geocoding and forecast requests; override either per test. */
 function mockApi({ geocode = () => jsonResponse(geocodeBoston), forecast = () => jsonResponse(sampleForecast) } = {}) {
-  const fetchMock = vi.fn((url) => (String(url).includes("/geo/1.0/") ? geocode(url) : forecast(url)));
+  const fetchMock = vi.fn((url) => (/op=(geocode|reverse)/.test(String(url)) ? geocode(url) : forecast(url)));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -28,7 +31,7 @@ async function searchFor(text) {
 
 describe("App", () => {
   beforeEach(() => {
-    vi.stubEnv("VITE_OPENWEATHER_API_KEY", "test-key");
+    vi.stubEnv("VITE_SAMPLE_DATA", "false");
   });
 
   it("shows the current weather and the daily forecast with correct dates", async () => {
@@ -46,9 +49,11 @@ describe("App", () => {
     expect(days[0]).toHaveTextContent("TodayFeb 10, 2022");
     expect(days[1]).toHaveTextContent("FridayFeb 11, 2022");
 
-    const forecastUrl = new URL(fetchMock.mock.calls[1][0]);
-    expect(forecastUrl.pathname).toBe("/data/3.0/onecall");
-    expect(forecastUrl.searchParams.get("appid")).toBe("test-key");
+    // The browser calls our own API; the key is added on the server, never here.
+    const forecastUrl = requestUrl(fetchMock, 1);
+    expect(forecastUrl.pathname).toBe("/api/weather");
+    expect(forecastUrl.searchParams.get("op")).toBe("onecall");
+    expect(forecastUrl.searchParams.has("appid")).toBe(false);
   });
 
   it("encodes the search text and saves the place to history", async () => {
@@ -57,7 +62,7 @@ describe("App", () => {
     await searchFor("St. John's, CA");
 
     await screen.findByRole("heading", { name: "Boston, Massachusetts, US" });
-    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("q")).toBe("St. John's, CA");
+    expect(requestUrl(fetchMock, 0).searchParams.get("q")).toBe("St. John's, CA");
     expect(screen.getByLabelText(/search for a city/i)).toHaveValue("");
 
     const history = screen.getByRole("region", { name: "Search history" });
@@ -135,7 +140,7 @@ describe("App", () => {
   });
 
   it("shows sample data, without calling the API, when no key is set", async () => {
-    vi.stubEnv("VITE_OPENWEATHER_API_KEY", "");
+    vi.stubEnv("VITE_SAMPLE_DATA", "true");
     const fetchMock = mockApi();
     render(<App />);
 
@@ -160,7 +165,7 @@ describe("App", () => {
 
       await userEvent.setup().click(within(suggested).getByRole("button", { name: "Los Angeles" }));
       await screen.findByRole("heading", { name: "Boston, Massachusetts, US" });
-      expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("q")).toBe("Los Angeles, CA, US");
+      expect(requestUrl(fetchMock, 0).searchParams.get("q")).toBe("Los Angeles, CA, US");
     });
 
     it("lists recent searches and loads them by their coordinates", async () => {
@@ -198,8 +203,8 @@ describe("App", () => {
       await userEvent.setup().click(screen.getByRole("button", { name: "Use my location" }));
       await screen.findByRole("heading", { name: "Boston, Massachusetts, US" });
 
-      const reverseUrl = new URL(fetchMock.mock.calls[0][0]);
-      expect(reverseUrl.pathname).toBe("/geo/1.0/reverse");
+      const reverseUrl = requestUrl(fetchMock, 0);
+      expect(reverseUrl.searchParams.get("op")).toBe("reverse");
       expect(reverseUrl.searchParams.get("lat")).toBe("44.95");
       // The forecast uses the user's own coordinates, not the named place's.
       expect(String(fetchMock.mock.calls[1][0])).toContain("lat=44.95&lon=-93.09");

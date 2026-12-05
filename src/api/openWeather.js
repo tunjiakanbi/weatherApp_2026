@@ -3,22 +3,23 @@ import sampleForecast from "../fixtures/sampleForecast.json";
 import { WeatherApiError } from "./errors";
 import { getCurrentPosition } from "./geolocation";
 
-const BASE_URL = "https://api.openweathermap.org";
-const UNITS = "imperial";
+// Our own serverless function (api/weather.js) calls OpenWeather with the key,
+// so the key never reaches the browser.
+const API_URL = "/api/weather";
 
 export { WeatherApiError };
 
-const getApiKey = () => import.meta.env.VITE_OPENWEATHER_API_KEY;
+/** With no API key on the server, the app runs on built-in sample data. */
+export const isUsingSampleData = () => import.meta.env.VITE_SAMPLE_DATA === "true";
 
-/** With no API key configured, the app runs on built-in sample data. */
-export const isUsingSampleData = () => !getApiKey();
+const apiUrl = (op, params) => `${API_URL}?${new URLSearchParams({ op, ...params })}`;
 
 const NEW_KEY_NOTE = "A new key can take a few hours to start working.";
 
 /** Shown when a request is refused with 401, naming which request failed. */
 const KEY_REJECTED = {
-  geocoding: `The weather service rejected the API key while looking up the city. Check VITE_OPENWEATHER_API_KEY. ${NEW_KEY_NOTE}`,
-  forecast: `The weather service rejected the API key while getting the forecast. Check VITE_OPENWEATHER_API_KEY and that the key is subscribed to One Call API 3.0. ${NEW_KEY_NOTE}`,
+  geocoding: `The weather service rejected the API key while looking up the city. Check OPENWEATHER_API_KEY. ${NEW_KEY_NOTE}`,
+  forecast: `The weather service rejected the API key while getting the forecast. Check OPENWEATHER_API_KEY and that the key is subscribed to One Call API 3.0. ${NEW_KEY_NOTE}`,
 };
 
 async function getJson(url, signal, keyRejectedMessage) {
@@ -32,6 +33,11 @@ async function getJson(url, signal, keyRejectedMessage) {
     );
   }
 
+  if (response.status === 503) {
+    throw new WeatherApiError(
+      "The weather service isn't set up yet: OPENWEATHER_API_KEY is missing on the server.",
+    );
+  }
   if (response.status === 401) {
     throw new WeatherApiError(keyRejectedMessage);
   }
@@ -48,12 +54,7 @@ async function getJson(url, signal, keyRejectedMessage) {
 
 /** Turns a place name such as "Boston, MA, US" into coordinates. */
 async function findLocation(query, { signal } = {}) {
-  const params = new URLSearchParams({ q: query, limit: "1", appid: getApiKey() });
-  const results = await getJson(
-    `${BASE_URL}/geo/1.0/direct?${params}`,
-    signal,
-    KEY_REJECTED.geocoding,
-  );
+  const results = await getJson(apiUrl("geocode", { q: query }), signal, KEY_REJECTED.geocoding);
 
   if (!Array.isArray(results) || results.length === 0) {
     throw new WeatherApiError(
@@ -66,32 +67,16 @@ async function findLocation(query, { signal } = {}) {
 
 /** Names the place at a position, e.g. from the browser's location. */
 async function findPlaceName({ lat, lon }, { signal } = {}) {
-  const params = new URLSearchParams({ lat, lon, limit: "1", appid: getApiKey() });
-  const results = await getJson(
-    `${BASE_URL}/geo/1.0/reverse?${params}`,
-    signal,
-    KEY_REJECTED.geocoding,
-  );
+  const results = await getJson(apiUrl("reverse", { lat, lon }), signal, KEY_REJECTED.geocoding);
   const place = Array.isArray(results) ? results[0] : null;
   // Keep the user's own coordinates: the nearest named place can be miles away.
   if (!place) return { name: "Your location", lat, lon };
   return { name: place.name, state: place.state, country: place.country, lat, lon };
 }
 
-/** Current conditions and the daily forecast (One Call API 3.0). */
+/** Current conditions and the daily forecast (One Call API 3.0, in °F and mph). */
 async function getForecast({ lat, lon }, { signal } = {}) {
-  const params = new URLSearchParams({
-    lat,
-    lon,
-    units: UNITS,
-    exclude: "minutely,hourly,alerts",
-    appid: getApiKey(),
-  });
-  const data = await getJson(
-    `${BASE_URL}/data/3.0/onecall?${params}`,
-    signal,
-    KEY_REJECTED.forecast,
-  );
+  const data = await getJson(apiUrl("onecall", { lat, lon }), signal, KEY_REJECTED.forecast);
   return { timezone: data.timezone, current: data.current, daily: data.daily ?? [] };
 }
 
