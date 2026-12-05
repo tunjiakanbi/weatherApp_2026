@@ -4,7 +4,7 @@ import { WeatherApiError } from "./errors";
 import { getCurrentPosition } from "./geolocation";
 
 const BASE_URL = "https://api.openweathermap.org";
-export const UNITS = "imperial";
+const UNITS = "imperial";
 
 export { WeatherApiError };
 
@@ -47,7 +47,7 @@ async function getJson(url, signal, keyRejectedMessage) {
 }
 
 /** Turns a place name such as "Boston, MA, US" into coordinates. */
-export async function findLocation(query, { signal } = {}) {
+async function findLocation(query, { signal } = {}) {
   const params = new URLSearchParams({ q: query, limit: "1", appid: getApiKey() });
   const results = await getJson(
     `${BASE_URL}/geo/1.0/direct?${params}`,
@@ -65,7 +65,7 @@ export async function findLocation(query, { signal } = {}) {
 }
 
 /** Names the place at a position, e.g. from the browser's location. */
-export async function findPlaceName({ lat, lon }, { signal } = {}) {
+async function findPlaceName({ lat, lon }, { signal } = {}) {
   const params = new URLSearchParams({ lat, lon, limit: "1", appid: getApiKey() });
   const results = await getJson(
     `${BASE_URL}/geo/1.0/reverse?${params}`,
@@ -79,7 +79,7 @@ export async function findPlaceName({ lat, lon }, { signal } = {}) {
 }
 
 /** Current conditions and the daily forecast (One Call API 3.0). */
-export async function getForecast({ lat, lon }, { signal } = {}) {
+async function getForecast({ lat, lon }, { signal } = {}) {
   const params = new URLSearchParams({
     lat,
     lon,
