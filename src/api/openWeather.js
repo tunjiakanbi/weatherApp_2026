@@ -14,7 +14,15 @@ const getApiKey = () => import.meta.env.VITE_OPENWEATHER_API_KEY;
 /** With no API key configured, the app runs on built-in sample data. */
 export const isUsingSampleData = () => !getApiKey();
 
-async function getJson(url, signal) {
+const NEW_KEY_NOTE = "A new key can take a few hours to start working.";
+
+/** Shown when a request is refused with 401, naming which request failed. */
+const KEY_REJECTED = {
+  geocoding: `The weather service rejected the API key while looking up the city. Check VITE_OPENWEATHER_API_KEY. ${NEW_KEY_NOTE}`,
+  forecast: `The weather service rejected the API key while getting the forecast. Check VITE_OPENWEATHER_API_KEY and that the key is subscribed to One Call API 3.0. ${NEW_KEY_NOTE}`,
+};
+
+async function getJson(url, signal, keyRejectedMessage) {
   let response;
   try {
     response = await fetch(url, { signal });
@@ -26,9 +34,7 @@ async function getJson(url, signal) {
   }
 
   if (response.status === 401) {
-    throw new WeatherApiError(
-      "The weather service rejected the API key. Check VITE_OPENWEATHER_API_KEY and that the key is subscribed to One Call API 3.0.",
-    );
+    throw new WeatherApiError(keyRejectedMessage);
   }
   if (response.status === 429) {
     throw new WeatherApiError("Too many requests. Wait a minute and try again.");
@@ -44,7 +50,11 @@ async function getJson(url, signal) {
 /** Turns a place name such as "Boston, MA, US" into coordinates. */
 export async function findLocation(query, { signal } = {}) {
   const params = new URLSearchParams({ q: query, limit: "1", appid: getApiKey() });
-  const results = await getJson(`${BASE_URL}/geo/1.0/direct?${params}`, signal);
+  const results = await getJson(
+    `${BASE_URL}/geo/1.0/direct?${params}`,
+    signal,
+    KEY_REJECTED.geocoding,
+  );
 
   if (!Array.isArray(results) || results.length === 0) {
     throw new WeatherApiError(
@@ -64,7 +74,11 @@ export async function getForecast({ lat, lon }, { signal } = {}) {
     exclude: "minutely,hourly,alerts",
     appid: getApiKey(),
   });
-  const data = await getJson(`${BASE_URL}/data/3.0/onecall?${params}`, signal);
+  const data = await getJson(
+    `${BASE_URL}/data/3.0/onecall?${params}`,
+    signal,
+    KEY_REJECTED.forecast,
+  );
   return { timezone: data.timezone, current: data.current, daily: data.daily ?? [] };
 }
 

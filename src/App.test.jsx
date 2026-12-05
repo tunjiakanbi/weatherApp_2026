@@ -86,12 +86,25 @@ describe("App", () => {
     expect(screen.getByText("Places you search for will appear here.")).toBeInTheDocument();
   });
 
-  it("explains a rejected API key", async () => {
+  it("explains a rejected API key on the forecast request", async () => {
     mockApi({ forecast: () => jsonResponse({ cod: 401, message: "Invalid API key" }, 401) });
     render(<App />);
     await searchFor("boston");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/rejected the API key/);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/rejected the API key while getting the forecast/);
+    expect(alert).toHaveTextContent(/One Call API 3.0/);
+  });
+
+  it("explains a rejected API key on the city lookup, without blaming One Call", async () => {
+    mockApi({ geocode: () => jsonResponse({ cod: 401, message: "Invalid API key" }, 401) });
+    render(<App />);
+    await searchFor("boston");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/rejected the API key while looking up the city/);
+    expect(alert).toHaveTextContent(/can take a few hours/);
+    expect(alert).not.toHaveTextContent(/One Call/);
   });
 
   it("explains a network failure", async () => {
