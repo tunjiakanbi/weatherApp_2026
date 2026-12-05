@@ -2,7 +2,7 @@
 
 Search any city for its current weather and an 8-day forecast. Places you search are kept in a history list, so you can bring them back with one click.
 
-Built with React 19 and Vite, using the [OpenWeather](https://openweathermap.org/) API.
+Built with React 19, Vite and [Tailwind CSS](https://tailwindcss.com/), with icons from [Lucide](https://lucide.dev/) and weather from the [OpenWeather](https://openweathermap.org/) API.
 
 ![Weather Dashboard showing current conditions and an 8-day forecast for Boston](docs/screenshot.png)
 
@@ -58,8 +58,8 @@ src/
   hooks/useWeather.js      Loading, error and result state for a search
   hooks/useSearchHistory.js  Search history, saved in localStorage
   context/WeatherContext.js  Shares state with the components
-  components/              Banner, search form, history, forecast cards
-  utils/                   Date formatting, location labels, weather icons
+  components/              Banner, search form, history, forecast cards (styled with Tailwind)
+  utils/                   Date and number formatting, location labels, weather icons
   fixtures/                Sample data, used without an API key and in tests
 ```
 
@@ -74,3 +74,4 @@ This project began in 2022 as a Create React App project ([original repo](https:
 - saves each place in the history with its coordinates, so it always loads the same place again
 - encodes search text properly, so names like `St. John's` work
 - adds tests (Vitest and Testing Library), a responsive layout and accessibility improvements
+- restyles the app to a new design with Tailwind CSS, replacing Bootstrap, and Lucide icons, replacing Font Awesome
