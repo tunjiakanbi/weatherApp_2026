@@ -1,70 +1,76 @@
-# React Weather App
+# Weather Dashboard
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Search any city for its current weather and an 8-day forecast. Places you search are kept in a history list, so you can bring them back with one click.
 
-## Available Scripts
+Built with React 19 and Vite, using the [OpenWeather](https://openweathermap.org/) API.
 
-In the project directory, you can run:
+![Weather Dashboard showing current conditions and an 8-day forecast for Boston](docs/screenshot.png)
 
-### `npm start`
+## Getting started
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+You need [Node.js](https://nodejs.org/) 22.22 or newer (or 24.15+).
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+```bash
+npm install
+npm run dev
+```
 
-### `npm test`
+Then open http://localhost:5173.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+**No API key?** The app still runs. Without a key it shows built-in sample data for Boston (from February 2022), whatever you search for.
 
-### `npm run build`
+## Adding your OpenWeather API key
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+1. Create a free account at [openweathermap.org](https://home.openweathermap.org/users/sign_up).
+2. Subscribe to [One Call API 3.0](https://openweathermap.org/api/one-call-3). It includes 1,000 free calls a day, but OpenWeather asks for a payment card. You can set a daily call limit in your account so you're never charged.
+3. Copy `.env.example` to `.env.local` and paste your key:
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+   ```
+   VITE_OPENWEATHER_API_KEY=your-key-here
+   ```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+4. Restart `npm run dev`.
 
-### `npm run eject`
+> **Note:** A new key can take a few hours to start working.
+>
+> **Note:** Anything in a `VITE_` variable is included in the JavaScript sent to the browser, so anyone using a deployed copy of this app can see the key. That's fine for a personal project with a daily call limit. For a public deployment, call OpenWeather from a small server or serverless function instead, so the key stays private.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## Searching
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Type a city name. To pick between places with the same name, add a country code, and for US cities a state code too: `Paris, FR`, `Portland, OR, US`.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## Scripts
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Build for production into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm test` | Run the tests in watch mode |
+| `npm run test:run` | Run the tests once |
+| `npm run lint` | Check the code with ESLint |
 
-## Learn More
+## Project structure
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+```
+src/
+  api/openWeather.js       API calls, error messages and the sample-data fallback
+  hooks/useWeather.js      Loading, error and result state for a search
+  hooks/useSearchHistory.js  Search history, saved in localStorage
+  context/WeatherContext.js  Shares state with the components
+  components/              Banner, search form, history, forecast cards
+  utils/                   Date formatting, location labels, weather icons
+  fixtures/                Sample data, used without an API key and in tests
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## What changed in the 2026 update
 
-### Code Splitting
+This project began in 2022 as a Create React App project ([original repo](https://github.com/blondfro/weather-app)). The 2026 update:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- moves from Create React App and React 17 to Vite and React 19
+- switches to One Call API 3.0, since OpenWeather retired version 2.5
+- adds loading and error states, so a city that isn't found, a bad API key or a network failure shows a message instead of breaking the page
+- fixes the forecast dates, which were a day off and used the viewer's time zone instead of the city's
+- saves each place in the history with its coordinates, so it always loads the same place again
+- encodes search text properly, so names like `St. John's` work
+- adds tests (Vitest and Testing Library), a responsive layout and accessibility improvements

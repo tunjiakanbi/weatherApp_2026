@@ -1,26 +1,183 @@
-*{
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+.app {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) 1fr;
+  grid-template-areas:
+    "banner banner"
+    "sidebar content";
+  gap: 1.5rem;
+  min-height: 100vh;
+  align-content: start;
 }
 
-.App {
-  display: grid;
-  grid-template-rows: 100px auto;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
+@media (max-width: 768px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-areas: "banner" "sidebar" "content";
+  }
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+/* Banner */
+.app-banner {
+  grid-area: banner;
+  padding: 1.25rem 1rem;
+  background-color: #282c34;
+  color: lightblue;
   text-align: center;
 }
 
-
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
+.app-banner h1 {
+  margin: 0;
+  font-size: 2rem;
 }
 
+.app-banner p {
+  margin: 0.25rem 0 0;
+}
+
+/* Sidebar: search and history */
+.app-sidebar {
+  grid-area: sidebar;
+  padding: 0 0 1.5rem 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .app-sidebar {
+    padding: 0 1rem;
+  }
+}
+
+.search-form {
+  margin-bottom: 1.5rem;
+}
+
+.search-history-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.search-history-item {
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+
+.search-history-place {
+  flex: 1;
+  padding: 0.6rem 0.75rem;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+.search-history-place:hover:not(:disabled) {
+  background-color: #e9ecef;
+}
+
+.search-history-remove {
+  padding: 0.6rem 0.75rem;
+  border: none;
+  background: none;
+  color: #a52a2a;
+}
+
+.search-history-remove:hover {
+  color: #dc3545;
+}
+
+/* Main content */
+.app-content {
+  grid-area: content;
+  padding: 0 1.5rem 1.5rem 0;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .app-content {
+    padding: 0 1rem 1.5rem;
+  }
+}
+
+.empty-state,
+.status-loading {
+  color: #6c757d;
+}
+
+.current-forecast {
+  margin-bottom: 2rem;
+}
+
+.current-forecast .forecast-card {
+  max-width: 360px;
+}
+
+.daily-forecast-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-forecast-list > li {
+  display: flex;
+}
+
+/* Forecast card */
+.forecast-card {
+  width: 100%;
+}
+
+.forecast-card-title {
+  display: flex;
+  flex-direction: column;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.forecast-card-title small {
+  font-weight: 400;
+  color: #6c757d;
+}
+
+.forecast-card-condition {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  text-transform: capitalize;
+}
+
+.forecast-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+
+.forecast-stats dt {
+  font-weight: 500;
+}
+
+.forecast-stats dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* Daily cards are narrow: smaller text, and values never wrap */
+.forecast-card-daily {
+  font-size: 0.875rem;
+}
+
+.forecast-card-daily .card-body {
+  padding: 0.75rem;
+}
+
+.forecast-stats dd {
+  white-space: nowrap;
+}
