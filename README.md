@@ -39,6 +39,16 @@ Then open http://localhost:5173.
 
 Type a city name. To pick between places with the same name, add a country code, and for US cities a state code too: `Paris, FR`, `Portland, OR, US`.
 
+The start page also offers:
+
+- **Suggested cities:** New York, Los Angeles and Chicago, one click each.
+- **Recent searches:** your last three places, loaded by their saved coordinates.
+- **Use my location:** the browser asks for your location only when you click this. The app names the nearest place with OpenWeather's reverse geocoding (one extra call on the free plan) and shows the forecast for your exact position.
+
+## Colours
+
+The colours follow the Weather - Sky style sheet and are defined once, as Tailwind theme colours, in `src/index.css`. Weather icons are coloured by condition in `src/utils/weatherConditions.js`: slate blue for clouds, snow and fog; teal for rain, storms and wind; amber for clear skies and the UV index. Colour is never used on its own: every icon sits next to its written condition.
+
 ## Scripts
 
 | Command | What it does |
@@ -55,10 +65,11 @@ Type a city name. To pick between places with the same name, add a country code,
 ```
 src/
   api/openWeather.js       API calls, error messages and the sample-data fallback
+  api/geolocation.js       The browser location request for "Use my location"
   hooks/useWeather.js      Loading, error and result state for a search
   hooks/useSearchHistory.js  Search history, saved in localStorage
   context/WeatherContext.js  Shares state with the components
-  components/              Banner, search form, history, forecast cards (styled with Tailwind)
+  components/              Start page, banner, search form, history, forecast cards (styled with Tailwind)
   utils/                   Date and number formatting, location labels, weather icons
   fixtures/                Sample data, used without an API key and in tests
 ```
@@ -75,3 +86,4 @@ This project began in 2022 as a Create React App project ([original repo](https:
 - encodes search text properly, so names like `St. John's` work
 - adds tests (Vitest and Testing Library), a responsive layout and accessibility improvements
 - restyles the app to a new design with Tailwind CSS, replacing Bootstrap, and Lucide icons, replacing Font Awesome
+- adds a start page with suggested cities, recent searches and "Use my location", and the Weather - Sky colours

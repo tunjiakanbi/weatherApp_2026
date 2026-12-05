@@ -16,7 +16,7 @@ export default function SearchHistory() {
           <button
             type="button"
             onClick={clearHistory}
-            className="rounded px-2 py-1 text-sm hover:bg-neutral-200 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:outline-none"
+            className="rounded px-2 py-1 text-sm text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
           >
             Clear all
           </button>
@@ -24,7 +24,7 @@ export default function SearchHistory() {
       </div>
 
       {history.length === 0 ? (
-        <p className="mt-1 text-xs text-neutral-500">Places you search for will appear here.</p>
+        <p className="mt-1 text-xs text-ink-muted">Places you search for will appear here.</p>
       ) : (
         <ul className="mt-3 flex flex-col gap-2">
           {history.map((location) => {
@@ -35,7 +35,7 @@ export default function SearchHistory() {
                   type="button"
                   onClick={() => search(location)}
                   disabled={status === "loading"}
-                  className="flex-1 rounded-l-md px-2 py-3 text-left text-xs hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:outline-none disabled:cursor-wait"
+                  className="flex-1 rounded-l-md px-2 py-3 text-left text-xs hover:bg-tinted/50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:cursor-wait"
                 >
                   {label}
                 </button>
@@ -43,7 +43,7 @@ export default function SearchHistory() {
                   type="button"
                   onClick={() => removeLocation(location)}
                   aria-label={`Remove ${label} from history`}
-                  className="rounded-r-md px-3 py-3 text-neutral-900 hover:bg-neutral-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:outline-none"
+                  className="rounded-r-md px-3 py-3 text-ink hover:bg-tinted/50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                 >
                   <Trash2 className="size-4" aria-hidden="true" />
                 </button>

@@ -1,18 +1,7 @@
-import { useWeatherContext } from "../context/WeatherContext";
 import CurrentForecast from "./CurrentForecast";
 import DailyForecast from "./DailyForecast";
 
-export default function ForecastDisplay() {
-  const { data, status } = useWeatherContext();
-
-  if (!data) {
-    return status === "idle" ? (
-      <p className="text-neutral-500 md:text-sm">
-        Search for a city to see its current weather and forecast.
-      </p>
-    ) : null;
-  }
-
+export default function ForecastDisplay({ data }) {
   const { location, timezone, current, daily } = data;
   return (
     <div className="flex flex-col gap-8">

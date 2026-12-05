@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -83,7 +83,7 @@ describe("App", () => {
     await searchFor("Atlantis");
 
     expect(await screen.findByRole("alert")).toHaveTextContent('No place called "Atlantis" was found');
-    expect(screen.getByText("Places you search for will appear here.")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Recent searches" })).not.toBeInTheDocument();
   });
 
   it("explains a rejected API key on the forecast request", async () => {
@@ -143,5 +143,76 @@ describe("App", () => {
     await searchFor("anywhere");
     expect(await screen.findByRole("heading", { name: "Boston, Massachusetts, US" })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  describe("start page", () => {
+    it("searches a suggested US city with its state and country", async () => {
+      const fetchMock = mockApi();
+      render(<App />);
+
+      expect(screen.getByRole("heading", { name: "Your forecast starts here" })).toBeInTheDocument();
+      const suggested = screen.getByRole("region", { name: "Suggested cities" });
+      expect(within(suggested).getAllByRole("button").map((b) => b.textContent)).toEqual([
+        "New York",
+        "Los Angeles",
+        "Chicago",
+      ]);
+
+      await userEvent.setup().click(within(suggested).getByRole("button", { name: "Los Angeles" }));
+      await screen.findByRole("heading", { name: "Boston, Massachusetts, US" });
+      expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("q")).toBe("Los Angeles, CA, US");
+    });
+
+    it("lists recent searches and loads them by their coordinates", async () => {
+      localStorage.setItem(
+        "weatherApp.searchHistory",
+        JSON.stringify([{ name: "Chicago", state: "Illinois", country: "US", lat: 41.88, lon: -87.63 }]),
+      );
+      const fetchMock = mockApi();
+      render(<App />);
+
+      const recent = screen.getByRole("region", { name: "Recent searches" });
+      await userEvent.setup().click(within(recent).getByRole("button", { name: "Chicago, Illinois, US" }));
+      await screen.findByRole("heading", { name: "Chicago, Illinois, US" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0][0])).toContain("lat=41.88&lon=-87.63");
+    });
+  });
+
+  describe("use my location", () => {
+    const stubGeolocation = (getCurrentPosition) =>
+      Object.defineProperty(navigator, "geolocation", {
+        value: { getCurrentPosition: vi.fn(getCurrentPosition) },
+        configurable: true,
+      });
+
+    afterEach(() => {
+      delete navigator.geolocation;
+    });
+
+    it("names the place at the browser's position and shows its forecast", async () => {
+      stubGeolocation((resolve) => resolve({ coords: { latitude: 44.95, longitude: -93.09 } }));
+      const fetchMock = mockApi();
+      render(<App />);
+
+      await userEvent.setup().click(screen.getByRole("button", { name: "Use my location" }));
+      await screen.findByRole("heading", { name: "Boston, Massachusetts, US" });
+
+      const reverseUrl = new URL(fetchMock.mock.calls[0][0]);
+      expect(reverseUrl.pathname).toBe("/geo/1.0/reverse");
+      expect(reverseUrl.searchParams.get("lat")).toBe("44.95");
+      // The forecast uses the user's own coordinates, not the named place's.
+      expect(String(fetchMock.mock.calls[1][0])).toContain("lat=44.95&lon=-93.09");
+    });
+
+    it("explains when location access is denied", async () => {
+      stubGeolocation((_resolve, reject) => reject({ code: 1 }));
+      const fetchMock = mockApi();
+      render(<App />);
+
+      await userEvent.setup().click(screen.getByRole("button", { name: "Use my location" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Location access is turned off/);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 });

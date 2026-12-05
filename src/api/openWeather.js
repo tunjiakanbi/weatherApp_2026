@@ -1,13 +1,12 @@
 import sampleLocations from "../fixtures/sampleLocation.json";
 import sampleForecast from "../fixtures/sampleForecast.json";
+import { WeatherApiError } from "./errors";
+import { getCurrentPosition } from "./geolocation";
 
 const BASE_URL = "https://api.openweathermap.org";
 export const UNITS = "imperial";
 
-/** An error whose message is safe to show to the user. */
-export class WeatherApiError extends Error {
-  name = "WeatherApiError";
-}
+export { WeatherApiError };
 
 const getApiKey = () => import.meta.env.VITE_OPENWEATHER_API_KEY;
 
@@ -65,6 +64,20 @@ export async function findLocation(query, { signal } = {}) {
   return { name, state, country, lat, lon };
 }
 
+/** Names the place at a position, e.g. from the browser's location. */
+export async function findPlaceName({ lat, lon }, { signal } = {}) {
+  const params = new URLSearchParams({ lat, lon, limit: "1", appid: getApiKey() });
+  const results = await getJson(
+    `${BASE_URL}/geo/1.0/reverse?${params}`,
+    signal,
+    KEY_REJECTED.geocoding,
+  );
+  const place = Array.isArray(results) ? results[0] : null;
+  // Keep the user's own coordinates: the nearest named place can be miles away.
+  if (!place) return { name: "Your location", lat, lon };
+  return { name: place.name, state: place.state, country: place.country, lat, lon };
+}
+
 /** Current conditions and the daily forecast (One Call API 3.0). */
 export async function getForecast({ lat, lon }, { signal } = {}) {
   const params = new URLSearchParams({
@@ -82,16 +95,27 @@ export async function getForecast({ lat, lon }, { signal } = {}) {
   return { timezone: data.timezone, current: data.current, daily: data.daily ?? [] };
 }
 
+/** Pass as a search target to use the browser's location. */
+export const MY_LOCATION = Object.freeze({ myLocation: true });
+
+async function resolveLocation(target, signal) {
+  if (typeof target === "string") return findLocation(target, { signal });
+  if (target === MY_LOCATION) {
+    return findPlaceName(await getCurrentPosition(), { signal });
+  }
+  return target;
+}
+
 /**
  * Fetches everything the dashboard shows.
- * `target` is a place name to look up, or a location saved earlier (with lat/lon).
+ * `target` is a place name to look up, a location saved earlier (with lat/lon),
+ * or MY_LOCATION.
  */
 export async function fetchWeather(target, { signal } = {}) {
   if (isUsingSampleData()) {
     return { location: sampleLocations[0], ...sampleForecastData() };
   }
-  const location =
-    typeof target === "string" ? await findLocation(target, { signal }) : target;
+  const location = await resolveLocation(target, signal);
   const forecast = await getForecast(location, { signal });
   return { location, ...forecast };
 }

@@ -5,6 +5,7 @@ import SearchForm from "./components/SearchForm";
 import SearchHistory from "./components/SearchHistory";
 import StatusMessage from "./components/StatusMessage";
 import ForecastDisplay from "./components/ForecastDisplay";
+import StartPage from "./components/StartPage";
 
 import { WeatherContext } from "./context/WeatherContext";
 import { isUsingSampleData } from "./api/openWeather";
@@ -41,18 +42,22 @@ export default function App() {
 
   return (
     <WeatherContext value={value}>
-      <div className="min-h-screen">
+      <div className="flex min-h-screen flex-col">
         <Banner />
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-6 sm:px-8 sm:py-8 lg:grid-cols-[255px_minmax(0,1fr)]">
-          <aside className="flex flex-col gap-8 md:max-w-md lg:max-w-none">
-            <SearchForm />
-            <SearchHistory />
-          </aside>
-          <main className="min-w-0">
-            <StatusMessage />
-            <ForecastDisplay />
-          </main>
-        </div>
+        {data ? (
+          <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-6 sm:px-8 sm:py-8 lg:grid-cols-[255px_minmax(0,1fr)]">
+            <aside className="flex flex-col gap-8 md:max-w-md lg:max-w-none">
+              <SearchForm />
+              <SearchHistory />
+            </aside>
+            <main className="min-w-0">
+              <StatusMessage className="mb-6" />
+              <ForecastDisplay data={data} />
+            </main>
+          </div>
+        ) : (
+          <StartPage />
+        )}
       </div>
     </WeatherContext>
   );

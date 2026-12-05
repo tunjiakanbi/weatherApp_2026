@@ -1,11 +1,24 @@
 @import "tailwindcss";
 
+/* Weather - Sky palette. Names follow the colour style sheet's roles. */
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary: #3271d7; /* Action/Primary: buttons, links, forecast date bands */
+  --color-primary-hover: #2a61bc;
+  --color-ink: #183057; /* Text/Primary */
+  --color-ink-muted: #52657e; /* Text/Secondary */
+  --color-page: #f1f6fd; /* Surface/Page */
+  --color-tinted: #e1ebfa; /* Surface/Tinted: current-weather card, start-page sky */
+  --color-line: #c9daf4; /* Borders on inputs and cards */
+
+  --color-weather-cloud: #224a8a; /* Weather/Cloud */
+  --color-weather-sun: #975102; /* Weather/Sun: never used for alerts */
+  --color-weather-rain: #0f766e; /* Weather/Rain: also wind and humidity */
 }
 
 @layer base {
   body {
-    @apply bg-neutral-100 font-sans text-neutral-900 antialiased;
+    @apply bg-page font-sans text-ink antialiased;
   }
 }
